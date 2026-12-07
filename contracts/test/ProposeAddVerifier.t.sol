@@ -114,20 +114,12 @@ contract ProposeAddVerifierTest is Test {
         _script.check({emergencyStop: emergencyStop});
     }
 
-    function test_check_ignores_the_compiler_version_in_the_metadata() public {
+    function test_check_reverts_if_the_compiler_version_in_the_metadata_differs() public {
         bytes memory code = address(_emergencyStop).code;
         // The CBOR map {"solc": <major, minor, patch>}, so the patch version is the last byte before the length.
         assertEq(_metadataLength(code), 10, "The metadata holds only the compiler version");
 
         code[code.length - 3] ^= 0xff;
-        vm.etch(address(_emergencyStop), code);
-
-        _script.check({emergencyStop: _emergencyStop});
-    }
-
-    function test_check_reverts_if_the_last_byte_before_the_metadata_differs() public {
-        bytes memory code = address(_emergencyStop).code;
-        code[code.length - 2 - _metadataLength(code) - 1] ^= 0xff;
         vm.etch(address(_emergencyStop), code);
 
         vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.EmergencyStopCodeMismatch.selector, _emergencyStop));

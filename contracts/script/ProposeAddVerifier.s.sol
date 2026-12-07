@@ -2,7 +2,6 @@
 pragma solidity ^0.8.23;
 
 import {Script} from "forge-std-1.17.0/src/Script.sol";
-import {Bytes} from "openzeppelin/contracts/utils/Bytes.sol";
 import {ControlID} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/ControlID.sol";
 import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
 import {IRiscZeroSelectable} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroSelectable.sol";
@@ -116,7 +115,7 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
         RiscZeroVerifierEmergencyStop expectedEmergencyStop =
             new RiscZeroVerifierEmergencyStop({_verifier: verifier, guardian: Parameters.PA_MULTISIG});
         require(
-            _hasTheCodeOf({account: address(emergencyStop), expected: address(expectedEmergencyStop)}),
+            address(emergencyStop).codehash == address(expectedEmergencyStop).codehash,
             EmergencyStopCodeMismatch(address(emergencyStop))
         );
 
@@ -124,26 +123,7 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
             control_root: ControlID.CONTROL_ROOT, bn254_control_id: ControlID.BN254_CONTROL_ID
         });
         require(
-            _hasTheCodeOf({account: address(verifier), expected: address(expectedVerifier)}),
-            VerifierCodeMismatch(address(verifier))
+            address(verifier).codehash == address(expectedVerifier).codehash, VerifierCodeMismatch(address(verifier))
         );
-    }
-
-    /// @notice Returns whether the account has the code of the expected contract, except for the metadata at the end of
-    /// the code, which names the compiler version.
-    /// @param account The account to check.
-    /// @param expected The contract with the expected code.
-    /// @return hasTheCode Whether the account has the code of the expected contract.
-    function _hasTheCodeOf(address account, address expected) internal view returns (bool hasTheCode) {
-        bytes memory code = account.code;
-        bytes memory expectedCode = expected.code;
-
-        // solc appends the metadata and then its length in two bytes.
-        uint256 metadataStart = expectedCode.length - 2
-            - uint16(bytes2(Bytes.slice({buffer: expectedCode, start: expectedCode.length - 2})));
-
-        hasTheCode = code.length == expectedCode.length
-            && keccak256(Bytes.slice({buffer: code, start: 0, end: metadataStart}))
-                == keccak256(Bytes.slice({buffer: expectedCode, start: 0, end: metadataStart}));
     }
 }
