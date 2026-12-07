@@ -52,6 +52,10 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     /// @param verifier The verifier behind the emergency stop.
     error VerifierCodeMismatch(address verifier);
 
+    /// @notice Thrown if the emergency stop has stopped its verifier, so the router could never use the selector.
+    /// @param emergencyStop The emergency stop.
+    error EmergencyStopPaused(address emergencyStop);
+
     /// @notice Thrown if the simulated execution of the call by the PA Safe fails.
     error TransactionSimulationFailed();
 
