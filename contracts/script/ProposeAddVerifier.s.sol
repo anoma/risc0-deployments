@@ -56,6 +56,10 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     /// @param emergencyStop The emergency stop.
     error EmergencyStopPaused(address emergencyStop);
 
+    /// @notice Thrown if the PA Safe has started to transfer the guardian role of the emergency stop.
+    /// @param pendingGuardian The account that can accept the guardian role.
+    error GuardianTransferPending(address pendingGuardian);
+
     /// @notice Thrown if the simulated execution of the call by the PA Safe fails.
     error TransactionSimulationFailed();
 
