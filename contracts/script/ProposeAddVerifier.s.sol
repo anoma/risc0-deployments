@@ -85,8 +85,8 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     }
 
     /// @notice Reverts unless Anoma deployed the router of the current chain, the PA Safe owns this router and guards the
-    /// emergency stop, the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`, and
-    /// both contracts have the code of the pinned sources.
+    /// emergency stop, the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`,
+    /// both contracts have the code of the pinned sources, and the emergency stop is not paused.
     /// @param emergencyStop The emergency stop of the verifier.
     /// @return router The router of the current chain, from `SupportedNetworks`.
     function check(RiscZeroVerifierEmergencyStop emergencyStop) public returns (RiscZeroVerifierRouter router) {
@@ -107,6 +107,8 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
         );
 
         checkCode({emergencyStop: emergencyStop});
+
+        require(!emergencyStop.paused(), EmergencyStopPaused(address(emergencyStop)));
     }
 
     /// @notice Reverts unless the emergency stop and the verifier behind it have the code of an emergency stop for this
