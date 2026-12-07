@@ -2,7 +2,11 @@
 pragma solidity ^0.8.23;
 
 import {Script} from "forge-std-1.17.0/src/Script.sol";
+import {Bytes} from "openzeppelin/contracts/utils/Bytes.sol";
+import {ControlID} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/ControlID.sol";
+import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
 import {IRiscZeroSelectable} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroSelectable.sol";
+import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroVerifier.sol";
 import {
     RiscZeroVerifierEmergencyStop
 } from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
@@ -40,6 +44,15 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     /// @param actual The selector of the verifier.
     error VerifierSelectorMismatch(bytes4 expected, bytes4 actual);
 
+    /// @notice Thrown if the emergency stop does not have the code of an emergency stop from the pinned sources.
+    /// @param emergencyStop The emergency stop.
+    error EmergencyStopCodeMismatch(address emergencyStop);
+
+    /// @notice Thrown if the verifier behind the emergency stop does not have the code of a Groth16 verifier from the
+    /// pinned sources.
+    /// @param verifier The verifier behind the emergency stop.
+    error VerifierCodeMismatch(address verifier);
+
     /// @notice Thrown if the simulated execution of the call by the PA Safe fails.
     error TransactionSimulationFailed();
 
@@ -69,10 +82,11 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     }
 
     /// @notice Reverts unless Anoma deployed the router of the current chain, the PA Safe owns this router and guards the
-    /// emergency stop, and the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`.
+    /// emergency stop, the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`, and
+    /// both contracts have the code of the pinned sources.
     /// @param emergencyStop The emergency stop of the verifier.
     /// @return router The router of the current chain, from `SupportedNetworks`.
-    function check(RiscZeroVerifierEmergencyStop emergencyStop) public view returns (RiscZeroVerifierRouter router) {
+    function check(RiscZeroVerifierEmergencyStop emergencyStop) public returns (RiscZeroVerifierRouter router) {
         Data memory routerData = getRouterData();
         require(routerData.isAnomaDeployed, RouterNotAnomaDeployed({chainId: block.chainid}));
         router = routerData.router;
@@ -88,5 +102,48 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
             selector == RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR,
             VerifierSelectorMismatch({expected: RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR, actual: selector})
         );
+
+        checkCode({emergencyStop: emergencyStop});
+    }
+
+    /// @notice Reverts unless the emergency stop and the verifier behind it have the code of an emergency stop for this
+    /// verifier and of a Groth16 verifier, which the function deploys from the pinned sources.
+    /// @param emergencyStop The emergency stop of the verifier.
+    /// @dev The deployments are local to the script and are never broadcast.
+    function checkCode(RiscZeroVerifierEmergencyStop emergencyStop) public {
+        IRiscZeroVerifier verifier = emergencyStop.verifier();
+
+        RiscZeroVerifierEmergencyStop expectedEmergencyStop =
+            new RiscZeroVerifierEmergencyStop({_verifier: verifier, guardian: Parameters.PA_MULTISIG});
+        require(
+            _hasTheCodeOf({account: address(emergencyStop), expected: address(expectedEmergencyStop)}),
+            EmergencyStopCodeMismatch(address(emergencyStop))
+        );
+
+        RiscZeroGroth16Verifier expectedVerifier = new RiscZeroGroth16Verifier({
+            control_root: ControlID.CONTROL_ROOT, bn254_control_id: ControlID.BN254_CONTROL_ID
+        });
+        require(
+            _hasTheCodeOf({account: address(verifier), expected: address(expectedVerifier)}),
+            VerifierCodeMismatch(address(verifier))
+        );
+    }
+
+    /// @notice Returns whether the account has the code of the expected contract, except for the metadata at the end of
+    /// the code, which names the compiler version.
+    /// @param account The account to check.
+    /// @param expected The contract with the expected code.
+    /// @return hasTheCode Whether the account has the code of the expected contract.
+    function _hasTheCodeOf(address account, address expected) internal view returns (bool hasTheCode) {
+        bytes memory code = account.code;
+        bytes memory expectedCode = expected.code;
+
+        // solc appends the metadata and then its length in two bytes.
+        uint256 metadataStart = expectedCode.length - 2
+            - uint16(bytes2(Bytes.slice({buffer: expectedCode, start: expectedCode.length - 2})));
+
+        hasTheCode = code.length == expectedCode.length
+            && keccak256(Bytes.slice({buffer: code, start: 0, end: metadataStart}))
+                == keccak256(Bytes.slice({buffer: expectedCode, start: 0, end: metadataStart}));
     }
 }

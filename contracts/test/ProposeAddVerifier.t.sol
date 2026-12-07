@@ -2,6 +2,7 @@
 pragma solidity ^0.8.23;
 
 import {Test} from "forge-std-1.17.0/src/Test.sol";
+import {Bytes} from "openzeppelin/contracts/utils/Bytes.sol";
 import {
     RiscZeroVerifierEmergencyStop
 } from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
@@ -14,6 +15,7 @@ import {DeployRiscZeroVerifier} from "../script/DeployRiscZeroVerifier.s.sol";
 import {Parameters} from "../script/Parameters.sol";
 import {ProposeAddVerifier} from "../script/ProposeAddVerifier.s.sol";
 import {RiscZeroVerifierSelectors} from "../src/RiscZeroVerifierSelectors.sol";
+import {RiscZeroVerifierEmergencyStopResumableMock} from "./mocks/RiscZeroVerifierEmergencyStopResumable.m.sol";
 
 /// @notice Outside broadcast mode, the script simulates the PA Safe executing the call, so the router must end up with
 /// the verifier.
@@ -94,6 +96,44 @@ contract ProposeAddVerifierTest is Test {
         _script.check({emergencyStop: emergencyStop});
     }
 
+    function test_check_reverts_if_the_emergency_stop_has_other_code() public {
+        RiscZeroVerifierEmergencyStop emergencyStop = new RiscZeroVerifierEmergencyStopResumableMock({
+            verifier: _emergencyStop.verifier(), guardian: Parameters.PA_MULTISIG
+        });
+
+        vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.EmergencyStopCodeMismatch.selector, emergencyStop));
+        _script.check({emergencyStop: emergencyStop});
+    }
+
+    function test_check_reverts_if_the_verifier_has_the_groth16_selector_and_other_code() public {
+        RiscZeroMockVerifier verifier = new RiscZeroMockVerifier(RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR);
+        RiscZeroVerifierEmergencyStop emergencyStop =
+            new RiscZeroVerifierEmergencyStop({_verifier: verifier, guardian: Parameters.PA_MULTISIG});
+
+        vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.VerifierCodeMismatch.selector, verifier));
+        _script.check({emergencyStop: emergencyStop});
+    }
+
+    function test_check_ignores_the_compiler_version_in_the_metadata() public {
+        bytes memory code = address(_emergencyStop).code;
+        // The CBOR map {"solc": <major, minor, patch>}, so the patch version is the last byte before the length.
+        assertEq(_metadataLength(code), 10, "The metadata holds only the compiler version");
+
+        code[code.length - 3] ^= 0xff;
+        vm.etch(address(_emergencyStop), code);
+
+        _script.check({emergencyStop: _emergencyStop});
+    }
+
+    function test_check_reverts_if_the_last_byte_before_the_metadata_differs() public {
+        bytes memory code = address(_emergencyStop).code;
+        code[code.length - 2 - _metadataLength(code) - 1] ^= 0xff;
+        vm.etch(address(_emergencyStop), code);
+
+        vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.EmergencyStopCodeMismatch.selector, _emergencyStop));
+        _script.check({emergencyStop: _emergencyStop});
+    }
+
     /// @notice Installs a Safe 1.5.0 with three of five owners, as the PA Safe has, at the target address.
     function _deploySafeAt(address target) internal {
         address[] memory owners = new address[](5);
@@ -124,5 +164,10 @@ contract ProposeAddVerifierTest is Test {
 
         vm.etch(target, address(router).code);
         vm.copyStorage(address(router), target);
+    }
+
+    /// @notice Returns the length of the metadata that solc appends to the code, from the last two bytes of the code.
+    function _metadataLength(bytes memory code) internal pure returns (uint256 length) {
+        length = uint16(bytes2(Bytes.slice({buffer: code, start: code.length - 2})));
     }
 }
