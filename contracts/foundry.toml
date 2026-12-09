@@ -1,8 +1,8 @@
 # Full reference https://github.com/foundry-rs/foundry/tree/master/crates/config
 [profile.default]
-solc = "0.8.38" # The compiler of the deployed verifiers. ProposeAddVerifier compares their code byte for byte.
+solc = "0.8.26" # The compiler of the RISC Zero verifiers. ProposeAddVerifier compares the code byte for byte.
 auto_detect_solc = false
-evm_version = "osaka"
+evm_version = "cancun" # The EVM version of the RISC Zero verifiers.
 optimizer = true
 via_ir = true
 optimizer_runs = 10000
@@ -26,11 +26,6 @@ remappings = [
     "safe-smart-account/libraries/=dependencies/safe-smart-account-1.5.0/contracts/libraries/",
     "safe-utils-0.0.24/=dependencies/safe-utils-0.0.24/",
     "solidity-http/=dependencies/safe-utils-0.0.24/lib/solidity-http/src/",
-]
-ignored_warnings_from = [
-    "dependencies/risc0-risc0-ethereum-3.1.0/contracts/src", # Warning 9170: Comparison of variables of contract type is deprecated
-    "dependencies/safe-smart-account-1.5.0/contracts",       # Warning 6335: "error" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
-    "dependencies/safe-utils-0.0.24/lib/solidity-http/src/", # Warning 6335: "at" will be promoted to keyword in the future and will not be allowed as an identifier anymore.
 ]
 
 [lint]
