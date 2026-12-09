@@ -215,7 +215,7 @@ For each chain, do the following:
   just contracts-simulate-add-verifier-proposal $ESTOP <CHAIN_NAME>
   ```
 
-  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe owns the router and guards `$ESTOP`, and that the verifier behind `$ESTOP` has the selector of `RiscZeroVerifierSelectors.sol`. It deploys an emergency stop for this verifier and a Groth16 verifier from the pinned sources in the simulation, and checks that `$ESTOP` and its verifier have their code. Then it simulates the PA Safe executing the `addVerifier(<SELECTOR>, $ESTOP)` call at its current nonce, and prints this nonce.
+  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe owns the router and guards `$ESTOP`, and that the verifier behind `$ESTOP` has the selector of `RiscZeroVerifierSelectors.sol`. It deploys an emergency stop for this verifier and a Groth16 verifier from the pinned sources in the simulation, and checks that `$ESTOP` and its verifier have their code, and that `$ESTOP` is not paused and has no pending guardian. Then it simulates the PA Safe executing the `addVerifier(<SELECTOR>, $ESTOP)` call at its current nonce, and prints this nonce.
 
 - [ ] Check in the Safe app that no queued transaction of the PA Safe on the chain has this nonce. The script proposes at the current nonce, so a queued transaction with this nonce conflicts with the proposal, and the signers can execute only one of them.
 

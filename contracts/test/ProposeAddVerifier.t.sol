@@ -114,6 +114,23 @@ contract ProposeAddVerifierTest is Test {
         _script.check({emergencyStop: emergencyStop});
     }
 
+    function test_check_reverts_if_the_emergency_stop_is_paused() public {
+        vm.prank(Parameters.PA_MULTISIG);
+        _emergencyStop.estop();
+
+        vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.EmergencyStopPaused.selector, _emergencyStop));
+        _script.check({emergencyStop: _emergencyStop});
+    }
+
+    function test_check_reverts_if_the_pa_safe_transfers_the_guardian_role() public {
+        address pendingGuardian = makeAddr("pending guardian");
+        vm.prank(Parameters.PA_MULTISIG);
+        _emergencyStop.transferOwnership(pendingGuardian);
+
+        vm.expectRevert(abi.encodeWithSelector(ProposeAddVerifier.GuardianTransferPending.selector, pendingGuardian));
+        _script.check({emergencyStop: _emergencyStop});
+    }
+
     function test_check_reverts_if_the_compiler_version_in_the_metadata_differs() public {
         bytes memory code = address(_emergencyStop).code;
         // The CBOR map {"solc": <major, minor, patch>}, so the patch version is the last byte before the length.
