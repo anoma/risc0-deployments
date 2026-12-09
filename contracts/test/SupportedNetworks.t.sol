@@ -5,9 +5,9 @@ import {Test} from "forge-std-1.17.0/src/Test.sol";
 import {Ownable} from "openzeppelin/contracts/access/Ownable.sol";
 import {
     RiscZeroVerifierEmergencyStop
-} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
-import {TestReceipt} from "risc0-risc0-ethereum-3.1.0/contracts/test/TestReceiptV3_1.sol";
+} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
+import {TestReceipt} from "risc0-risc0-ethereum-3.2.0/contracts/test/TestReceiptV3_2.sol";
 
 import {Parameters} from "../script/Parameters.sol";
 import {ProposeAddVerifier} from "../script/ProposeAddVerifier.s.sol";

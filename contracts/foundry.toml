@@ -19,8 +19,8 @@ auto_detect_remappings = false
 remappings = [
     "forge-std-1.17.0/=dependencies/forge-std-1.17.0/",
     "forge-std/=dependencies/forge-std-1.17.0/src/",
-    "openzeppelin/contracts/=dependencies/risc0-risc0-ethereum-3.1.0/lib/openzeppelin-contracts/contracts/",
-    "risc0-risc0-ethereum-3.1.0/=dependencies/risc0-risc0-ethereum-3.1.0/",
+    "openzeppelin/contracts/=dependencies/risc0-risc0-ethereum-3.2.0/lib/openzeppelin-contracts/contracts/",
+    "risc0-risc0-ethereum-3.2.0/=dependencies/risc0-risc0-ethereum-3.2.0/",
     "safe-smart-account-1.5.0/=dependencies/safe-smart-account-1.5.0/",
     "safe-smart-account/common/Enum.sol=dependencies/safe-smart-account-1.5.0/contracts/libraries/Enum.sol",
     "safe-smart-account/libraries/=dependencies/safe-smart-account-1.5.0/contracts/libraries/",
@@ -33,7 +33,7 @@ severity = ["high", "medium", "low", "info", "gas", "code-size"] # The default l
 
 [dependencies]
 "forge-std" = "1.17.0"
-"risc0-risc0-ethereum" = { version = "3.1.0", git = "https://github.com/risc0/risc0-ethereum.git", tag = "v3.1.0" }
+"risc0-risc0-ethereum" = { version = "3.2.0", git = "https://github.com/risc0/risc0-ethereum.git", tag = "v3.2.0" }
 "safe-smart-account" = { version = "1.5.0", git = "https://github.com/safe-global/safe-smart-account.git", tag = "v1.5.0" }
 "safe-utils" = { version = "0.0.24", git = "https://github.com/Recon-Fuzz/safe-utils.git", tag = "v0.0.24" }
 

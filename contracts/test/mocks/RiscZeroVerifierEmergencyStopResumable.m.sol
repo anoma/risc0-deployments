@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.23;
 
-import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroVerifier.sol";
+import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/IRiscZeroVerifier.sol";
 import {
     RiscZeroVerifierEmergencyStop
-} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
+} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
 
 /// @notice An emergency stop that anyone can resume after a stop.
 contract RiscZeroVerifierEmergencyStopResumableMock is RiscZeroVerifierEmergencyStop {
