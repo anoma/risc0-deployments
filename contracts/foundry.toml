@@ -1,6 +1,6 @@
 # Full reference https://github.com/foundry-rs/foundry/tree/master/crates/config
 [profile.default]
-solc = "0.8.39"
+solc = "0.8.38" # The compiler of the deployed verifiers. ProposeAddVerifier compares their code byte for byte.
 auto_detect_solc = false
 evm_version = "osaka"
 optimizer = true

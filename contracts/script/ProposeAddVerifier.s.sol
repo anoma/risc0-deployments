@@ -2,7 +2,10 @@
 pragma solidity ^0.8.23;
 
 import {Script} from "forge-std-1.17.0/src/Script.sol";
+import {ControlID} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/ControlID.sol";
+import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
 import {IRiscZeroSelectable} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroSelectable.sol";
+import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroVerifier.sol";
 import {
     RiscZeroVerifierEmergencyStop
 } from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
@@ -40,6 +43,23 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     /// @param actual The selector of the verifier.
     error VerifierSelectorMismatch(bytes4 expected, bytes4 actual);
 
+    /// @notice Thrown if the emergency stop does not have the code of an emergency stop from the pinned sources.
+    /// @param emergencyStop The emergency stop.
+    error EmergencyStopCodeMismatch(address emergencyStop);
+
+    /// @notice Thrown if the verifier behind the emergency stop does not have the code of a Groth16 verifier from the
+    /// pinned sources.
+    /// @param verifier The verifier behind the emergency stop.
+    error VerifierCodeMismatch(address verifier);
+
+    /// @notice Thrown if the emergency stop has stopped its verifier, so the router could never use the selector.
+    /// @param emergencyStop The emergency stop.
+    error EmergencyStopPaused(address emergencyStop);
+
+    /// @notice Thrown if the PA Safe has started to transfer the guardian role of the emergency stop.
+    /// @param pendingGuardian The account that can accept the guardian role.
+    error GuardianTransferPending(address pendingGuardian);
+
     /// @notice Thrown if the simulated execution of the call by the PA Safe fails.
     error TransactionSimulationFailed();
 
@@ -69,10 +89,12 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
     }
 
     /// @notice Reverts unless Anoma deployed the router of the current chain, the PA Safe owns this router and guards the
-    /// emergency stop, and the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`.
+    /// emergency stop, the verifier behind the emergency stop has the Groth16 selector of `RiscZeroVerifierSelectors`,
+    /// both contracts have the code of the pinned sources, and the emergency stop is not paused and has no pending
+    /// guardian.
     /// @param emergencyStop The emergency stop of the verifier.
     /// @return router The router of the current chain, from `SupportedNetworks`.
-    function check(RiscZeroVerifierEmergencyStop emergencyStop) public view returns (RiscZeroVerifierRouter router) {
+    function check(RiscZeroVerifierEmergencyStop emergencyStop) public returns (RiscZeroVerifierRouter router) {
         Data memory routerData = getRouterData();
         require(routerData.isAnomaDeployed, RouterNotAnomaDeployed({chainId: block.chainid}));
         router = routerData.router;
@@ -87,6 +109,35 @@ contract ProposeAddVerifier is Script, SupportedNetworks {
         require(
             selector == RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR,
             VerifierSelectorMismatch({expected: RiscZeroVerifierSelectors._GROTH16_VERIFIER_SELECTOR, actual: selector})
+        );
+
+        checkCode({emergencyStop: emergencyStop});
+
+        require(!emergencyStop.paused(), EmergencyStopPaused(address(emergencyStop)));
+
+        address pendingGuardian = emergencyStop.pendingOwner();
+        require(pendingGuardian == address(0), GuardianTransferPending(pendingGuardian));
+    }
+
+    /// @notice Reverts unless the emergency stop and the verifier behind it have the code of an emergency stop for this
+    /// verifier and of a Groth16 verifier, which the function deploys from the pinned sources.
+    /// @param emergencyStop The emergency stop of the verifier.
+    /// @dev The deployments are local to the script and are never broadcast.
+    function checkCode(RiscZeroVerifierEmergencyStop emergencyStop) public {
+        IRiscZeroVerifier verifier = emergencyStop.verifier();
+
+        RiscZeroVerifierEmergencyStop expectedEmergencyStop =
+            new RiscZeroVerifierEmergencyStop({_verifier: verifier, guardian: Parameters.PA_MULTISIG});
+        require(
+            address(emergencyStop).codehash == address(expectedEmergencyStop).codehash,
+            EmergencyStopCodeMismatch(address(emergencyStop))
+        );
+
+        RiscZeroGroth16Verifier expectedVerifier = new RiscZeroGroth16Verifier({
+            control_root: ControlID.CONTROL_ROOT, bn254_control_id: ControlID.BN254_CONTROL_ID
+        });
+        require(
+            address(verifier).codehash == address(expectedVerifier).codehash, VerifierCodeMismatch(address(verifier))
         );
     }
 }
