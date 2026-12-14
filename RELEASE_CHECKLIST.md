@@ -237,7 +237,25 @@ For each chain, do the following:
 
 ### 4. Stop the Previous Verifier
 
-- [ ] After the protocol adapters of the chain use the new selector, the guardian calls `estop()` on the emergency stop of the previous verifier. Each contract that still uses the previous selector then stops too.
+- [ ] After the protocol adapters of the chain use the new selector, the guardian calls `estop()` on the emergency stop of the previous verifier. Each contract that still uses the previous selector then stops too. No function lifts this stop.
+
+- [ ] **Simulate** the proposal by running
+
+  ```sh
+  just contracts-simulate-estop-proposal <PREVIOUS_SELECTOR> <CHAIN_NAME>
+  ```
+
+  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe guards the emergency stop that the router uses for `<PREVIOUS_SELECTOR>`, that the verifier behind it has this selector, and that the emergency stop is not paused. Then it simulates the PA Safe executing the `estop()` call at its current nonce, and prints this nonce.
+
+- [ ] Check in the Safe app that no queued transaction of the PA Safe on the chain has this nonce.
+
+- [ ] After a successful simulation, **propose** the call to the PA Safe by running
+
+  ```sh
+  just contracts-propose-estop deployer <PREVIOUS_SELECTOR> <CHAIN_NAME>
+  ```
+
+  `deployer` must be the account of the deployment wallet in [`Parameters.sol`](./contracts/script/Parameters.sol), which proposes the call. The signers of the PA Safe then confirm and execute the transaction in the Safe app.
 
 - [ ] Keep the previous selector in the router, and do not call `removeVerifier`. The legacy protocol adapter reads the stop state of its verifier through the router, and this read reverts for a removed selector.
 
