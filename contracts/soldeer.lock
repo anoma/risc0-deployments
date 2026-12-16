@@ -9,9 +9,9 @@ integrity = "fa706c8a7caf3426c90f75e6aafa3224b0a6c899b490800cf6944e4ec42f9344"
 
 [[dependencies]]
 name = "risc0-risc0-ethereum"
-version = "3.1.0"
+version = "3.2.0"
 git = "https://github.com/risc0/risc0-ethereum.git"
-rev = "ff30da77ba4afdd496290ebebedb205348b15d83"
+rev = "bc57ee1bb953b5ac15518bd0b9dc251290d7c584"
 
 [[dependencies]]
 name = "safe-smart-account"

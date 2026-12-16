@@ -2,14 +2,14 @@
 pragma solidity ^0.8.23;
 
 import {Script} from "forge-std-1.17.0/src/Script.sol";
-import {ControlID} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/ControlID.sol";
-import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
-import {IRiscZeroSelectable} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroSelectable.sol";
-import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.1.0/contracts/src/IRiscZeroVerifier.sol";
+import {ControlID} from "risc0-risc0-ethereum-3.2.0/contracts/src/groth16/ControlID.sol";
+import {RiscZeroGroth16Verifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/groth16/RiscZeroGroth16Verifier.sol";
+import {IRiscZeroSelectable} from "risc0-risc0-ethereum-3.2.0/contracts/src/IRiscZeroSelectable.sol";
+import {IRiscZeroVerifier} from "risc0-risc0-ethereum-3.2.0/contracts/src/IRiscZeroVerifier.sol";
 import {
     RiscZeroVerifierEmergencyStop
-} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
-import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.1.0/contracts/src/RiscZeroVerifierRouter.sol";
+} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierEmergencyStop.sol";
+import {RiscZeroVerifierRouter} from "risc0-risc0-ethereum-3.2.0/contracts/src/RiscZeroVerifierRouter.sol";
 import {IOwnerManager} from "safe-smart-account-1.5.0/contracts/interfaces/IOwnerManager.sol";
 import {Safe} from "safe-utils-0.0.24/src/Safe.sol";
 

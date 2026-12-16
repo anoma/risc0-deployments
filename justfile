@@ -123,7 +123,7 @@ contracts-propose-estop deployer selector chain *args:
         --broadcast --ffi --rpc-url {{chain}} --account {{deployer}} {{ args }}
 
 # The RISC Zero contracts, by their path in the risc0-ethereum dependency
-risc0_ethereum_src := "dependencies/risc0-risc0-ethereum-3.1.0/contracts/src"
+risc0_ethereum_src := "dependencies/risc0-risc0-ethereum-3.2.0/contracts/src"
 groth16_verifier_contract := risc0_ethereum_src + "/groth16/RiscZeroGroth16Verifier.sol:RiscZeroGroth16Verifier"
 emergency_stop_contract := risc0_ethereum_src + "/RiscZeroVerifierEmergencyStop.sol:RiscZeroVerifierEmergencyStop"
 router_contract := risc0_ethereum_src + "/RiscZeroVerifierRouter.sol:RiscZeroVerifierRouter"
