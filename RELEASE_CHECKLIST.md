@@ -2,8 +2,8 @@
 
 Releases of the packages contained in this monorepo follow the [SemVer convention](https://semver.org/spec/v2.0.0.html).
 
-> ![NOTE]
-> The `contracts` (soldeer) and `bindings` (crates.io) packages are independently versioned with `X.Y.Z` and `A.B.C`, respectively.
+> [!NOTE]
+> The `contracts` (soldeer) and `bindings` (crates.io) packages are independently versioned with `X.Y.Z` and `A.B.C`, respectively. A release has one git tag, `vX.Y.Z`, named after the contracts version. The bindings have no tag of their own.
 
 We distinguish between the following release cases for the **contracts** package:
 
@@ -12,6 +12,8 @@ We distinguish between the following release cases for the **contracts** package
 - Adding new RISC Zero contract deployments of the **current** RISC Zero protocol version resulting in a new `vX.Y.0` version.
 
 - Correcting an existing RISC Zero contract of the **current** RISC Zero protocol version resulting in a new `vX.Y.Z` version.
+
+- Releasing the bindings without a contract change resulting in a new `vX.Y.Z` version with the same contract sources.
 
 and for the **bindings** package:
 
@@ -138,7 +140,9 @@ For each chain, you want to deploy to, do the following:
 
 - [ ] Update [`./contracts/src/SupportedNetworks.sol`](./contracts/src/SupportedNetworks.sol).
 
-- [ ] Merge a PR containing the work into main.
+- [ ] Merge a PR containing the work into `next`, then a PR that promotes `next` to `main`.
+
+- [ ] Tag the merge commit of the promotion `vX.Y.Z`.
 
 - [ ] Create new [GH release](https://github.com/anoma/risc0-deployments/releases).
 
@@ -211,7 +215,7 @@ For each chain, do the following:
   just contracts-simulate-add-verifier-proposal $ESTOP <CHAIN_NAME>
   ```
 
-  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe owns the router and guards `$ESTOP`, and that the verifier behind `$ESTOP` has the selector of `RiscZeroVerifierSelectors.sol`. Then it simulates the PA Safe executing the `addVerifier(<SELECTOR>, $ESTOP)` call at its current nonce, and prints this nonce.
+  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe owns the router and guards `$ESTOP`, and that the verifier behind `$ESTOP` has the selector of `RiscZeroVerifierSelectors.sol`. It deploys an emergency stop for this verifier and a Groth16 verifier from the pinned sources in the simulation, and checks that `$ESTOP` and its verifier have their code, and that `$ESTOP` is not paused and has no pending guardian. Then it simulates the PA Safe executing the `addVerifier(<SELECTOR>, $ESTOP)` call at its current nonce, and prints this nonce.
 
 - [ ] Check in the Safe app that no queued transaction of the PA Safe on the chain has this nonce. The script proposes at the current nonce, so a queued transaction with this nonce conflicts with the proposal, and the signers can execute only one of them.
 
@@ -229,19 +233,39 @@ For each chain, do the following:
   cast call $ROUTER "getVerifier(bytes4)(address)" <SELECTOR> --rpc-url <CHAIN_NAME>
   ```
 
-- [ ] Run `just contracts-test`. It checks that the router of every supported network verifies the test receipt of the new version. On the routers that Anoma deployed, it also checks that the guardian owns the new emergency stop.
+- [ ] Run `just contracts-test`. It checks that the router of every supported network verifies the test receipt of the new version. On the routers that Anoma deployed, it also checks that the PA Safe guards the new emergency stop, and that the emergency stop and its verifier have the code of the pinned sources.
 
 ### 4. Stop the Previous Verifier
 
-- [ ] After the protocol adapters of the chain use the new selector, the guardian calls `estop()` on the emergency stop of the previous verifier. Each contract that still uses the previous selector then stops too.
+- [ ] After the protocol adapters of the chain use the new selector, the guardian calls `estop()` on the emergency stop of the previous verifier. Each contract that still uses the previous selector then stops too. No function lifts this stop.
+
+- [ ] **Simulate** the proposal by running
+
+  ```sh
+  just contracts-simulate-estop-proposal <PREVIOUS_SELECTOR> <CHAIN_NAME>
+  ```
+
+  The script reads the router of the chain from `SupportedNetworks.sol`. It checks that Anoma deployed the router (`isAnomaDeployed`), that the PA Safe guards the emergency stop that the router uses for `<PREVIOUS_SELECTOR>`, that the verifier behind it has this selector, and that the emergency stop is not paused. Then it simulates the PA Safe executing the `estop()` call at its current nonce, and prints this nonce.
+
+- [ ] Check in the Safe app that no queued transaction of the PA Safe on the chain has this nonce.
+
+- [ ] After a successful simulation, **propose** the call to the PA Safe by running
+
+  ```sh
+  just contracts-propose-estop deployer <PREVIOUS_SELECTOR> <CHAIN_NAME>
+  ```
+
+  `deployer` must be the account of the deployment wallet in [`Parameters.sol`](./contracts/script/Parameters.sol), which proposes the call. The signers of the PA Safe then confirm and execute the transaction in the Safe app.
 
 - [ ] Keep the previous selector in the router, and do not call `removeVerifier`. The legacy protocol adapter reads the stop state of its verifier through the router, and this read reverts for a removed selector.
 
 ### 5. Release
 
-- [ ] Merge the work, create a GitHub release, and publish the contracts package as in steps 5 and 6 of [Deploying RISC Zero contracts](#deploying-risc-zero-contracts).
+- [ ] Bump the bindings in the same PR, as in step 2 of [Releasing the Bindings](#releasing-the-bindings).
 
-- [ ] Release the bindings.
+- [ ] Merge the work, tag it, create a GitHub release, and publish the contracts package as in steps 5 and 6 of [Deploying RISC Zero contracts](#deploying-risc-zero-contracts).
+
+- [ ] Publish the bindings as in step 4 of [Releasing the Bindings](#releasing-the-bindings).
 
 ## Releasing the Bindings
 
@@ -253,7 +277,7 @@ For each chain, do the following:
   just bindings-check
   ```
 
-- [ ] Checkout a new git branch branching off from `main`.
+- [ ] Check out a new git branch from `next`.
 
 - [ ] Check that there are no staged or unstaged changes by running `git status`.
 
@@ -269,11 +293,9 @@ For each chain, do the following:
 
 - [ ] Run the tests with `just bindings-test`.
 
-### 3. Create a new `bindings` GitHub Release
+### 3. Release the Bindings with the Contracts
 
-- [ ] After merging, create a new `bindings/vA.B.C` tag.
-
-- [ ] Create a new [GH release](https://github.com/anoma/risc0-deployments/releases).
+- [ ] After merging into `next` and promoting `next` to `main`, tag the merge commit of the promotion `vX.Y.Z`, create a new [GH release](https://github.com/anoma/risc0-deployments/releases), and publish the contracts package as in step 6 of [Deploying RISC Zero contracts](#deploying-risc-zero-contracts). If no contract changed, `X.Y.Z` is the next patch version.
 
 ### 4. Publish a new `bindings` package
 
